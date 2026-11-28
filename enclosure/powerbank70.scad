@@ -51,7 +51,7 @@ $fn = 40;
 eps = 0.01;
 
 // ---------------- HARD LIMITS (yours) ----------------
-max_L = 100;  max_W = 73.2;  max_T = 12.0;   // width relaxed to 73.2 by your decision (it was 70)
+max_L = 100;  max_W = 74.4;  max_T = 12.0;   // width: 70 -> 73.2 by your decision -> 74.4 so the 4.75 x 30 rod antenna fits (it needs 74.17 nominal, 74.37 worst case printed)
 
 // =============================================================================
 //  PARTS YOU SWAP. Every number here is a LISTING value: mark it "verified" only after you measure the real part.
@@ -81,6 +81,10 @@ fpc_r  = 3.0;            // bend radius (gentle) of the single bend between the 
 fpc_a  = 6.5;            // width of the strip on the wall (from the end of the bend down)
 fpc_x0 = 41.5;           // strip starts here along X (5 mm from the wire lane at the XIAO block)
 fpc_W  = 73.0;           // body width for this build: 73.0 nominal = 73.2 worst case printed = your relaxed limit
+// ---- SECOND ANTENNA: a rod, 4.75 mm diameter x 30 mm, resting on the lid at the left end of the +Y wall (only ONE can be wired to the XIAO's single U.FL socket) ----
+ant2_on = true;
+ant2_d = 4.75;  ant2_l = 30;
+ant2_x0 = 4.0;            // rod runs x 4..34 (clear of the rounded corner), which keeps it > 5 mm from the FPC strip (starts at x 41.5)
 // ---- SLIDE SWITCH (default = SS-12D00-G3 from the Sofng drawing; replace with the Shopee switch) ----
 sw_l = 8.8;  sw_w = 3.9;  sw_h = 3.5;     // body: length (along the slide), width, height above the seat
 sw_handle = 1.5;                           // handle width
@@ -210,7 +214,7 @@ cam_block_h  = 5.0;      // back of head (incl. foam/stiffener) -> flat top of t
 cam_barrel_d = 6.7;      // lens barrel Ø above the block (Seeed: Ø6.7 opening in top foam)
 cam_barrel_h = 0.5;      // barrel height above the block (5.5 total - 5.0)
 cam_aperture_d = 3.0;    // clear front glass of the lens, ASSUMED
-cam_fov = 69;            // diagonal FOV. v3: Seeed standard lens 69 deg. A 120 deg lens does NOT fit the end face (see README)
+cam_fov = 68;            // diagonal FOV: your lens, 68 deg (the end face takes up to 73.6 deg with the 7 mm disc). A 120 deg lens does NOT fit the end face (see README)
 cam_ribbon_w = 6.0;
 cam_plate_t  = 0.8;      // printed stop plate between the VCM top and the window disc
 cam_cradle_depth = 3.0;  // side walls that locate the head
@@ -439,7 +443,8 @@ right_extent = max(x_cbr + 0.5, x_a_in + v_ax + ant_wall_gap, cam_end ? 0 : cam_
 top_extent   = max(P_len + 0.5, y_tb + XB_h, y_a_in + v_ay + ant_wall_gap, has_switch ? sw_y + sw_cradle[1]/2 + 0.5 : 0,
                    cam_end ? cam_gy + max(cam_cradle_o, cam_ring_od)/2 + 0.5 : 0);
 L  = right_extent + wall;
-W  = max(top_extent + wall, wall_on ? max(fpc_W, Yx0 + xiao_pcb_w + ant_keep + fpc_plan_d + wall) : 0);   // the strip must stay 5 mm above the XIAO board edge: the body width follows the XIAO
+ant2_y0 = max(P_len, p_x_mx0 + mx_d) + ant_keep + 0.05;          // 5 mm above the MAX17048 board and the P wire lanes
+W  = max(top_extent + wall, ant2_on ? ant2_y0 + ant2_d + 0.25 + wall : 0, wall_on ? max(fpc_W, Yx0 + xiao_pcb_w + ant_keep + fpc_plan_d + wall) : 0);   // the strip must stay 5 mm above the XIAO board edge: the body width follows the XIAO
 Li = L - 2*wall;
 Wi = W - 2*wall;
 y0 = wall;
@@ -623,6 +628,17 @@ module fpc_dummy() translate([x_a, 0, 0]) rotate([90, 0, 90]) linear_extrude(ant
     [for (k = [fpc_n : -1 : 0]) fpc_arc(fpc_r - ant_t, k)]));
 module fpc_fillet() translate([x_a, 0, 0]) rotate([90, 0, 90]) linear_extrude(ant_l) polygon(concat(
     [[fpc_y1, Zw]], [for (k = [fpc_n : -1 : 0]) fpc_arc(fpc_r, k)]));
+
+// =============================================================================
+//  SECOND ANTENNA (rod) on the lid, with two grooved saddles on the plug
+// =============================================================================
+module ant2_dummy() if (ant2_on) translate([ant2_x0, ant2_y0 + ant2_d/2, Zi0 + 0.05 + ant2_d/2]) rotate([0, 90, 0]) cylinder(d = ant2_d, h = ant2_l);   // 0.05 mm above the lid (never tangent)
+module ant2_keepout() if (ant2_on) bx([ant2_x0 - ant_keep, ant2_y0 - ant_keep, Zi0], [ant2_x0 + ant2_l + ant_keep, ant2_y0 + ant2_d + ant_keep, Zw]);
+module ant2_cellzone() if (ant2_on) bx([ant2_x0 - ant_cell_clear, ant2_y0 - ant_cell_clear, Zi0], [ant2_x0 + ant2_l + ant_cell_clear, ant2_y0 + ant2_d + ant_cell_clear, Zw]);
+module ant2_saddles() if (ant2_on) for (xx = [ant2_x0 + 5, ant2_x0 + ant2_l - 8]) difference() {
+    translate([xx, ant2_y0 - 1.6, Zi0 - eps]) cube([3, 1.6 + ant2_d/2, 0.7*ant2_d]);   // near-side half saddle; the +Y wall holds the far side
+    translate([xx - 1, ant2_y0 + ant2_d/2, Zi0 + ant2_d/2]) rotate([0, 90, 0]) cylinder(d = ant2_d + 0.3, h = 5);
+}
 
 // =============================================================================
 //  OUTER SHELL AND CAVITY
@@ -849,6 +865,7 @@ module plug_features() {
     for (vv = [2.0, 15.78]) cbox([Xx0 + 13.65, xy_v(vv), Zi0 - eps], [2.2, 2.0, (Zxb - 5.43) - pad_float - Zi0 + eps]);
     if (!cam_end) cbox([cam_x + 1.5, cam_y, Zi0 - eps], [4, 4, Zcam0 - pad_float - Zi0 + eps]);       // camera backstop (away from the ribbon side); on the end face the cradle holds the head
     if (has_switch) for (s = [-1, 1]) cbox([sw_x + s*(sw_l/2 - 0.6), sw_y, Zi0 - eps], [1.0, 2.5, Zsw_bot - pad_float - Zi0 + eps]);
+    ant2_saddles();
     if (has_button && !cam_end) cbox([tact_x, tact_y, Zi0 - eps], [2.5, 2.5, Ztb - pad_float - Zi0 + eps]);
 }
 
@@ -1065,6 +1082,7 @@ module components() {
     color("black") switch_dummy();
     color("gray") tact_dummy();
     color("gold") antenna_dummy();
+    color("orange") ant2_dummy();
 }
 module assembled(ex = 0) {
     color("white", 0.35) translate([0, 0, ex * 2.5]) body();
@@ -1101,6 +1119,10 @@ debug_pairs = [
     // antenna tab (empty module when the antenna is inside): its inside space must hold nothing else
     ["tab_cavity", "cell_swollen"], ["tab_cavity", "xiao"], ["tab_cavity", "bq"], ["tab_cavity", "max"], ["tab_cavity", "camera"],
     ["tab_cavity", "switch"], ["tab_cavity", "tact"], ["tab_cavity", "lanes"], ["tab_cavity", "plug_zones"], ["tab_cavity", "access"], ["tab_cavity", "ntc"],
+    // second antenna (rod): 5 mm from metal and from the FPC strip, 10 mm from the cell foil
+    ["ant2_keepout", "xiao"], ["ant2_keepout", "bq"], ["ant2_keepout", "max"], ["ant2_keepout", "camera"], ["ant2_keepout", "tact"],
+    ["ant2_keepout", "lanes"], ["ant2_keepout", "plug_zones"], ["ant2_keepout", "antenna"], ["ant2_cellzone", "cell_swollen"],
+    ["ant2", "body"], ["ant2", "plug"], ["ant2", "antenna"],
     // Wi-Fi test piece: shell and lid against the XIAO and the antenna, and against each other
     ["wifi_shell", "xiao"], ["wifi_shell", "wifi_antenna"], ["wifi_plug", "xiao"], ["wifi_plug", "wifi_antenna"], ["wifi_shell", "wifi_plug"]
 ];
@@ -1128,6 +1150,9 @@ module obj(n) {
     else if (n == "hot_zones") hot_zones();
     else if (n == "access") access_zones();
     else if (n == "tab_cavity") tab_cavity();
+    else if (n == "ant2") ant2_dummy();
+    else if (n == "ant2_keepout") ant2_keepout();
+    else if (n == "ant2_cellzone") ant2_cellzone();
     else if (n == "wifi_shell") { if (!tab_on) wifi_test(); }                       // the test piece belongs to the in-body slot
     else if (n == "wifi_plug") { if (!tab_on) wifi_test_plug(ribs = false); }
     else if (n == "wifi_antenna") { if (!tab_on) translate([x_a_in, y_a_in, Zab]) cube([wt_ax, wt_ay, ant_t]); }

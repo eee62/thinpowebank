@@ -2,6 +2,13 @@
 
 **Three models live here.** **Design v3 (current)** is first: the 50 × 14 mm FPC antenna on the +Y wall, camera and one button on the short end face, sealed. The older compact v2 follows (verified at commit `74ed060`; the model has changed since, so its numbers belong to that commit, and the v2 STLs are in `stl/v2/`). **Two models live here.** The **compact 70 × 100 × 12 mm** version (`powerbank70.scad`, the current request) is first. The **full-capacity** version (635085 cell, `powerbank.scad`, 187.1 mm long) follows from "Full-capacity version" and is unchanged apart from one corrected figure in section 5 (the fit coupon size).
 
+## Update: rod antenna space, 68 degree camera, JLC order files
+
+- **Second antenna:** a 4.75 mm × 30 mm rod rests on the lid at x 4–34 along the left end of the +Y wall (5 mm above the MAX17048 board, 5 mm from the FPC strip, more than 10 mm from the cell foil), held by two half-saddles on the plug and by the +Y wall. **No free spot exists in the 73.2 mm width:** the body is now **95.73 × 74.17 × 11.78 mm** (worst case 74.37), so `max_W` is 74.4. Only one antenna can be wired to the XIAO's single U.FL socket. Set `ant2_on=false` for the old 73.0 mm body.
+- **Camera:** `cam_fov = 68`, inside the 73.6° the end face allows with the 7 mm disc. The tact height assumption (5.5 mm) is unchanged.
+- **Checks:** 110 of 110 collision pairs pass and all asserts pass in 4 configurations (default rounded / sharp / permanent plug, and the ceramic fallback). The tables below were run before this change at 98 pairs.
+- **Order files for JLC3DP:** `enclosure/jlc_order/` (six STLs and `ORDER.md`).
+
 ## Design v3 (current): FPC antenna on the +Y wall, camera and button on the short end face, sealed
 
 **Bottom line.** Body **95.73 × 73.00 × 11.78 mm** (worst case printed 95.93 × 73.20 × 11.98; your limits are 100 × 73.2 × 12). The 50 × 14 × 0.3 mm FPC antenna goes on the inner surface of the +Y wall and bends once onto the front wall. The camera and one tact button are on the +X short end face. No slide switch, no vents, no slots. Everything below was collision-checked (98 pairs, 39 asserts); the one thing that does **not** pass is a continuous charge-plus-camera load in a warm room (thermal section).
